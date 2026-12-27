@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{% if is_reader %}我的续借{% else %}续借审核{% endif %} · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{% if is_reader %}我的续借申请{% else %}续借申请审核{% endif %}</h2>
+    <p>续借规则：读者只能提交续借申请，不能自行续借；只有馆员能看到全部申请并审核，点击“同意”后系统自动调用 sp_renew 办理续借（应还日期顺延 30 天）。申请未成功前续借机会保留，成功续借后同一本书不可再次申请。</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('index') }}">返回总览</a>
+</div>
+
+<section class="card">
+  <h3>{% if is_reader %}我的续借申请记录{% else %}全部续借申请{% endif %}</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>申请编号</th>
+          {% if not is_reader %}<th>读者</th>{% endif %}
+          <th>借阅编号</th><th>书名</th><th>ISBN</th><th>条码</th>
+          <th>当前应还日期</th><th>已续借</th><th>申请时间</th><th>状态</th><th>审核结果 / 说明</th>
+          {% if not is_reader %}<th>操作</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.request_id }}</td>
+          {% if not is_reader %}<td>{{ row.reader_name }}<br><span class="hint">{{ row.reader_no }}</span></td>{% endif %}
+          <td>{{ row.borrow_id }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.barcode }}</td>
+          <td>{{ row.due_date }}</td>
+          <td>{{ row.renew_count }} 次</td>
+          <td>{{ row.apply_time }}</td>
+          <td>
+            {% if row.status == '待审核' %}<span class="badge warn">待审核</span>
+            {% elif row.status == '处理中' %}<span class="badge warn">处理中</span>
+            {% elif row.status == '已同意' %}<span class="badge ok">已同意</span>
+            {% elif row.status == '已拒绝' %}<span class="badge err">已拒绝</span>
+            {% else %}<span class="badge">{{ row.status }}</span>{% endif %}
+          </td>
+          <td>
+            {% if row.review_note %}{{ row.review_note }}
+            {% elif row.status == '待审核' %}等待馆员审核
+            {% elif row.status == '处理中' %}正在办理中
+            {% else %}—{% endif %}
+            {% if row.reviewer_id %}<br><span class="hint">审核人：{{ row.reviewer_id }}</span>{% endif %}
+          </td>
+          {% if not is_reader %}
+          <td>
+            {% if row.status == '待审核' %}
+            <div class="actions">
+              <form method="post" action="{{ url_for('approve_renewal', request_id=row.request_id) }}">
+                <button class="btn small" type="submit" onclick="return confirm('确认同意该续借申请？系统将自动办理续借。')">同意</button>
+              </form>
+              <form method="post" action="{{ url_for('reject_renewal', request_id=row.request_id) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认拒绝该续借申请？')">拒绝</button>
+              </form>
+            </div>
+            {% else %}—{% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{% if is_reader %}10{% else %}12{% endif %}" class="empty">还没有续借申请。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_reader %}
+  <div class="hint">在“我的借阅”页面，对仍处于借出状态的图书记录点击“申请续借”即可提交；申请未成功（被拒绝或系统续借失败）时续借机会保留，可重新申请；成功续借后同一本书不可再次申请，馆员同意后系统自动将应还日期顺延 30 天。</div>
+  {% else %}
+  <div class="hint">点击“同意”后系统自动调用 sp_renew 办理续借并顺延 30 天；若图书已逾期、续借次数已满或书目存在有效预约，系统会拒绝本次续借并在审核结果中写明原因，本次未成功会保留读者的续借机会，读者可重新申请。</div>
+  {% endif %}
+</section>
+{% endblock %}

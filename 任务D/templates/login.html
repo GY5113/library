@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}登录 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <section class="card login-card">
+    <h2>账号登录</h2>
+    <p class="hint">所有在册读者用学号登录，馆员用工号登录。默认密码统一为 <strong>123456</strong>。</p>
+    <form class="stack" method="post" action="{{ url_for('login') }}">
+      <div>
+        <label for="account">账号</label>
+        <input id="account" name="account" placeholder="例如：lib001 / 2026010101" required autofocus>
+      </div>
+      <div>
+        <label for="password">密码</label>
+        <input id="password" name="password" type="password" placeholder="默认密码 123456" required>
+      </div>
+      <button type="submit">登录</button>
+    </form>
+    <div class="hint" style="margin-top:16px">
+      示例账号：系统管理员 <code>admin</code>；馆员 <code>lib001</code> / <code>l003</code>；读者 <code>2026010101</code> / <code>2026030101</code>。所有读者学号和馆员工号均可使用默认密码登录，注销读者账号已停用。
+    </div>
+    <div class="hint" style="margin-top:10px">
+      多身份演示：每个浏览器标签页拥有独立会话（登录后地址栏会带 <code>sid</code>）。新建标签页并访问首页即可用另一个身份登录，互不影响；也可以点 <a href="/new-session" target="_blank">在新标签页以新身份登录</a>。
+    </div>
+  </section>
+</div>
+{% endblock %}

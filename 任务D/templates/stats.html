@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}查询统计 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>查询统计</h2>
+    <p>逾期和借阅量查 C 的视图，分类汇总由 C 的 sp_category_borrow_summary 生成，应用层不重写联查。</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <form method="post" action="{{ url_for('do_expire_reservations') }}" class="inline">
+      <button class="btn ghost" type="submit">清理超时预约 · sp_expire_reservations</button>
+    </form>
+    <a class="btn ghost" href="{{ url_for('index') }}">返回总览</a>
+  </div>
+</div>
+
+<section class="card">
+  <h3>分类借阅汇总 · sp_category_borrow_summary</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>分类号</th><th>分类</th><th>书目数</th><th>借阅量</th><th>本类本均借阅</th></tr></thead>
+      <tbody>
+        {% for row in category_summary %}
+        <tr>
+          <td>{{ row.category_id }}</td><td>{{ row.category_name }}</td>
+          <td>{{ row.title_count }}</td><td>{{ row.borrow_count }}</td><td>{{ row.avg_borrows_per_title }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">暂无分类借阅数据。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h3>逾期借阅清单 · v_overdue_borrow</h3>
+  <p>联系读者后，可在对应借阅记录上登记本次催还时间，同时系统会把催还通知发送到该读者的站内消息收件箱。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>借阅编号</th><th>读者</th><th>书名</th><th>条码</th><th>应还日期</th><th>逾期天数</th><th>估算罚款</th><th>最近催还时间</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for row in overdue %}
+        <tr>
+          <td>{{ row.borrow_id }}</td>
+          <td>{{ row.reader_name }}（{{ row.reader_no }}）</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.barcode }}</td>
+          <td>{{ row.due_date }}</td>
+          <td><span class="badge warn">{{ row.overdue_days }} 天</span></td>
+          <td>{{ row.fine_amount }} 元</td>
+          <td>{{ row.last_reminded_at.strftime('%Y-%m-%d %H:%M:%S') if row.last_reminded_at else '未催还' }}</td>
+          <td>
+            <form method="post" class="inline" action="{{ url_for('record_overdue_reminder', borrow_id=row.borrow_id) }}">
+              <input type="hidden" name="token" value="{{ overdue_edit_token }}">
+              <button type="submit" class="btn small">催还并发送通知</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="empty">当前没有逾期借阅。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid two">
+  <section class="card">
+    <h3>借阅排行 · v_borrow_stat</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>排名</th><th>书名</th><th>分类</th><th>借阅量</th></tr></thead>
+        <tbody>
+          {% for row in rank %}
+          <tr><td>{{ loop.index }}</td><td>{{ row.title }}</td><td>{{ row.category_name }}</td><td>{{ row.borrow_count }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" class="empty">暂无借阅数据。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>分类与书目统计 · v_borrow_stat</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>分类号</th><th>分类</th><th>ISBN</th><th>书名</th><th>借阅量</th><th>借阅人数</th></tr></thead>
+        <tbody>
+          {% for row in stat %}
+          <tr>
+            <td>{{ row.category_id }}</td><td>{{ row.category_name }}</td><td>{{ row.isbn }}</td>
+            <td>{{ row.title }}</td><td>{{ row.borrow_count }}</td><td>{{ row.reader_count }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty">暂无统计数据。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

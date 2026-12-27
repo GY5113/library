@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ message.subject }} · 站内消息{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ message.subject }}</h2>
+    <p>发件人：{{ message.sender_name }}（{{ message.sender_role }}） · 发送时间：{{ message.sent_at }}</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('messages') }}">返回消息列表</a>
+</div>
+
+<section class="card">
+  <div style="white-space: pre-wrap; line-height: 1.8">{{ message.content }}</div>
+</section>
+
+{% if is_sender %}
+<section class="card">
+  <h3>收件人及阅读状态</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>收件人</th><th>角色</th><th>账号</th><th>阅读状态</th></tr></thead>
+      <tbody>
+        {% for r in recipients %}
+        <tr>
+          <td>{{ r.display_name }}</td>
+          <td>{{ r.role }}</td>
+          <td>{{ r.account }}</td>
+          <td>{% if r.read_at %}<span class="badge ok">已读</span> {{ r.read_at }}{% else %}<span class="badge warn">未读</span>{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">没有收件人记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<div class="hint">{% if message.read_at %}已读时间：{{ message.read_at }}{% endif %}</div>
+{% endif %}
+{% endblock %}

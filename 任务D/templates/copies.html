@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}馆藏副本 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>馆藏副本</h2>
+    <p>一种书可以有多个物理副本，借还操作针对具体条码。</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('books') }}">返回书目</a>
+</div>
+
+<section class="card">
+  <form class="inline" method="get" action="{{ url_for('copies') }}">
+    {% if tab_sid %}<input type="hidden" name="sid" value="{{ tab_sid }}">{% endif %}
+    <div class="form-field">
+      <label for="copy_q">关键字</label>
+      <input id="copy_q" name="q" value="{{ q }}" placeholder="条码 / ISBN / 书名">
+    </div>
+    <div class="form-field">
+      <label for="copy_isbn">ISBN</label>
+      <input id="copy_isbn" name="isbn" value="{{ isbn }}" placeholder="例如：9787302303286">
+    </div>
+    <button type="submit">检索</button>
+  </form>
+</section>
+
+{% if current_user.role != '读者' %}
+<section class="card">
+  <h3>登记新副本</h3>
+  <form class="inline" method="post" action="{{ url_for('copy_new') }}">
+    <div class="form-field"><label>条码</label><input name="barcode" placeholder="BK000011" required></div>
+    <div class="form-field">
+      <label>ISBN</label>
+      <select name="isbn" required>
+        {% for b in books %}
+        <option value="{{ b.isbn }}" {% if isbn == b.isbn %}selected{% endif %}>{{ b.isbn }} {{ b.title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field"><label>入馆日期</label><input name="in_date" type="date"></div>
+    <div class="form-field">
+      <label>状态</label>
+      <select name="status">
+        <option value="在馆">在馆</option>
+        <option value="预约保留">预约保留</option>
+      </select>
+    </div>
+    <button type="submit">添加</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>条码</th><th>ISBN</th><th>书名</th><th>入馆日期</th><th>状态</th>{% if current_user.role != '读者' %}<th>操作</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.barcode }}</td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.in_date or '—' }}</td>
+          <td>
+            {% if row.status == '在馆' %}<span class="badge ok">{{ row.status }}</span>
+            {% elif row.status == '借出' %}<span class="badge err">{{ row.status }}</span>
+            {% else %}<span class="badge warn">{{ row.status }}</span>{% endif %}
+          </td>
+          {% if current_user.role != '读者' %}
+          <td>
+            <div class="actions">
+              <form class="inline" method="post" action="{{ url_for('copy_status', barcode=row.barcode) }}">
+                <select name="status">
+                  {% for value in ['在馆', '借出', '预约保留'] %}
+                  <option value="{{ value }}" {% if row.status == value %}selected{% endif %}>{{ value }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn small" type="submit">更新</button>
+              </form>
+              <form method="post" action="{{ url_for('copy_delete', barcode=row.barcode) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认删除该副本？')">删除</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{% if current_user.role != '读者' %}6{% else %}5{% endif %}" class="empty">没有符合条件的副本。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

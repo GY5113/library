@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}欠费与罚款登记 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>欠费与罚款登记</h2>
+    <p>欠费读者按人合并两类：历史未缴罚款记录 + 当前逾期按天累计。已缴清的不算，同一读者只出现一次。</p>
+  </div>
+</div>
+
+<section class="card">
+  <form class="inline" method="get" action="{{ url_for('fines') }}">
+    {% if tab_sid %}<input type="hidden" name="sid" value="{{ tab_sid }}">{% endif %}
+    <div class="form-field">
+      <label for="reader_no">读者学号</label>
+      <input id="reader_no" name="reader_no" value="{{ reader_no }}" placeholder="例如：2025120301">
+    </div>
+    <button type="submit">查询</button>
+  </form>
+</section>
+
+<section class="card">
+  <h3>按读者汇总</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>读者</th><th>历史未缴（元）</th><th>当前逾期累计（元）</th><th>欠费合计（元）</th><th>未缴记录</th><th>逾期册数</th></tr></thead>
+      <tbody>
+        {% for row in summary %}
+        <tr>
+          <td>{{ row.reader_name }}（{{ row.reader_no }}）</td>
+          <td>{{ row.generated_amount }}</td>
+          <td>{{ row.overdue_amount }}</td>
+          <td><strong>{{ row.total_due }}</strong></td>
+          <td>{{ row.fine_count }}</td>
+          <td>{{ row.overdue_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">当前没有欠费读者。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid two" style="margin-top:20px">
+  <section class="card">
+    <h3>历史罚款记录（计入欠费读者）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>罚款编号</th><th>读者</th><th>书名</th><th>金额</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for row in details %}
+          <tr>
+            <td>{{ row.fine_id }}</td>
+            <td>{{ row.reader_name }}（{{ row.reader_no }}）</td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.amount }} 元</td>
+            <td>
+              <form method="post" action="{{ url_for('pay_fine', fine_id=row.fine_id) }}">
+                <button class="btn small" type="submit" onclick="return confirm('确认登记该罚款已缴？')">登记已缴</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty">没有已产生的未缴罚款。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">这些是还书时生成的固定金额，状态为未缴时会并入上面的欠费读者合计，登记缴纳后就不再计入。</div>
+  </section>
+
+  <section class="card">
+    <h3>当前逾期按天累计（计入欠费）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>读者</th><th>书名</th><th>应还日期</th><th>逾期天数</th><th>累计金额</th></tr></thead>
+        <tbody>
+          {% for row in overdue %}
+          <tr>
+            <td>{{ row.reader_name }}（{{ row.reader_no }}）</td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.due_date }}</td>
+            <td><span class="badge warn">{{ row.overdue_days }} 天</span></td>
+            <td>{{ row.fine_amount }} 元</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty">当前没有逾期未还的图书。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">这里按 0.10 元/天累计，图书归还时才生成 `fine` 记录，所以暂时不能登记缴纳。</div>
+  </section>
+</div>
+{% endblock %}

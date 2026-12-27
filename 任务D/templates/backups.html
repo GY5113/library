@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}备份与恢复{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>备份与恢复</h2>
+    <p>支持分类表 SQL 导出与恢复实验，以及业务库整库备份与恢复。</p>
+  </div>
+</div>
+<section class="card">
+  <h3>分类表导出与恢复</h3>
+  <p>将图书分类导出为 TSV，再恢复到实验库并核对数据。</p>
+  <form method="post" action="{{ url_for('backups') }}">
+    <input type="hidden" name="token" value="{{ backup_token }}">
+    <button type="submit" name="action" value="roundtrip_category">导出并恢复分类表</button>
+  </form>
+</section>
+<section class="card">
+  <h3>整库备份</h3>
+  <form method="post" action="{{ url_for('backups') }}">
+    <input type="hidden" name="token" value="{{ backup_token }}">
+    <button type="submit" name="action" value="backup">立即备份</button>
+  </form>
+</section>
+<section class="card">
+  <h3>整库恢复</h3>
+  {% if files %}
+  <form class="stack" method="post" action="{{ url_for('backups') }}">
+    <input type="hidden" name="token" value="{{ backup_token }}">
+    <label for="backup-file">备份文件</label>
+    <select id="backup-file" name="filename" required>
+      {% for file in files %}<option value="{{ file }}">{{ file }}</option>{% endfor %}
+    </select>
+    <label><input type="checkbox" name="confirm_restore" value="yes" required> 确认覆盖当前数据。系统会先备份现状，成功后请重新登录。</label>
+    <div><button class="btn danger" type="submit" name="action" value="restore">恢复备份</button></div>
+  </form>
+  {% else %}
+  <p class="empty">暂无备份文件。请先执行「立即备份」。</p>
+  <button class="btn ghost" type="button" disabled>恢复备份</button>
+  {% endif %}
+</section>
+{% endblock %}

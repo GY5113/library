@@ -1,0 +1,42 @@
+```plantuml
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor 读者 as R
+actor 馆员 as L
+
+rectangle "校园图书借阅管理系统" {
+  usecase "检索图书" as U1
+  usecase "查看个人借阅" as U2
+  usecase "续借图书" as U3
+  usecase "预约图书" as U4
+  usecase "查询/缴纳罚款" as U5
+  usecase "办理借书" as U6
+  usecase "办理还书" as U7
+  usecase "登记罚款缴纳" as U8
+  usecase "读者信息管理" as U9
+  usecase "书目与副本管理" as U10
+  usecase "分类管理" as U11
+  usecase "统计查询" as U12
+  usecase "校验借阅资格" as U13
+  usecase "逾期罚款处理" as U14
+}
+
+R --> U1
+R --> U2
+R --> U3
+R --> U4
+R --> U5
+L --> U6
+L --> U7
+L --> U8
+L --> U9
+L --> U10
+L --> U11
+L --> U12
+
+U6 ..> U13 : <<include>>
+U3 ..> U13 : <<include>>
+U7 ..> U14 : <<extend>>
+@enduml
+```

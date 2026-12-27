@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园图书借阅管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1>校园图书借阅管理 <span>系统</span></h1>
+    {% if current_user %}
+    <nav>
+      <a href="{{ url_for('index') }}">总览</a>
+      {% if current_user.role != '读者' %}<a href="{{ url_for('readers') }}">读者</a>{% endif %}
+      <a href="{{ url_for('books') }}">图书</a>
+      <a href="{{ url_for('copies') }}">副本</a>
+      {% if current_user.role != '读者' %}<a href="{{ url_for('categories') }}">分类</a>{% endif %}
+      <a href="{{ url_for('history') }}">{% if current_user.role == '读者' %}我的借阅{% else %}借阅记录{% endif %}</a>
+      <a href="{{ url_for('renewals') }}">{% if current_user.role == '读者' %}我的续借{% else %}续借审核{% endif %}</a>
+      <a href="{{ url_for('reservations') }}">{% if current_user.role == '读者' %}我的预约{% else %}预约审核{% endif %}</a>
+      {% if current_user.role != '读者' %}<a href="{{ url_for('stats') }}">统计</a>{% endif %}
+      {% if current_user.role != '读者' %}<a href="{{ url_for('fines') }}">罚款</a>{% endif %}
+      <a href="{{ url_for('messages') }}">消息</a>
+      {% if current_user.role == '系统管理员' %}<a href="{{ url_for('backups') }}">备份与恢复</a>{% endif %}
+    </nav>
+    <div class="user-bar">
+      <span>{{ current_user.display_name }}（{{ current_user.role }}）</span>
+      <a href="{{ url_for('logout') }}">退出</a>
+    </div>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

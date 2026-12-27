@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{% if is_reader %}我的预约{% else %}预约审核{% endif %} · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{% if is_reader %}我的预约{% else %}预约审核管理{% endif %}</h2>
+    <p>预约规则：提交申请后 3 个月内未审核通过将自动显示失败；馆员审核通过后，须在 3 天内到馆借书登记，逾期自动显示失效。</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('index') }}">返回总览</a>
+</div>
+
+{% if is_reader %}
+<section class="card">
+  <h3>我的预约申请</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>预约编号</th><th>书名</th><th>ISBN</th><th>排队号</th><th>提交时间</th><th>状态</th><th>期限 / 说明</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.resv_id }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.queue_no }}</td>
+          <td>{{ row.resv_date }}</td>
+          <td>
+            {% if row.status == '待审核' %}<span class="badge warn">待审核</span>
+            {% elif row.status == '已通过' %}<span class="badge ok">已通过</span>
+            {% elif row.status == '已完成' %}<span class="badge ok">已完成</span>
+            {% elif row.status == '已拒绝' %}<span class="badge err">已拒绝</span>
+            {% elif row.status == '已失效' %}<span class="badge err">已失效</span>
+            {% elif row.status == '已失败' %}<span class="badge err">已失败</span>
+            {% elif row.status == '已取消' %}<span class="badge">已取消</span>
+            {% else %}<span class="badge">{{ row.status }}</span>{% endif %}
+          </td>
+          <td>
+            {% if row.status == '待审核' %}
+              等待馆员审核；若 {{ row.approve_deadline }} 前未审核通过将自动失败（剩余 {{ row.approve_days_left }} 天）
+            {% elif row.status == '已通过' %}
+              已通过，请在 {{ row.pickup_deadline }} 前到馆借书登记（剩余 {{ row.pickup_days_left }} 天），逾期自动失效
+            {% elif row.status == '已失效' %}
+              审核通过后 3 天内未到馆借书，预约已自动失效
+            {% elif row.status == '已失败' %}
+              3 个月内未审核通过，预约申请已自动失败
+            {% elif row.status == '已拒绝' %}
+              馆员已拒绝该预约申请
+            {% elif row.status == '已完成' %}
+              已到馆借书登记完成
+            {% elif row.status == '已取消' %}
+              你已取消该预约，馆员端会显示预约取消
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if row.status in ['待审核', '已通过'] %}
+            <form method="post" action="{{ url_for('cancel_reservation', resv_id=row.resv_id) }}">
+              <button class="btn danger small" type="submit" onclick="return confirm('确认取消该预约？取消后记录仍保留，馆员端会显示预约取消。')">取消预约</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">还没有预约申请。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="hint">预约通过后请在 3 天内携带读者证到借还台办理借书登记，逾期预约失效并释放保留副本。</div>
+</section>
+{% else %}
+<section class="card">
+  <h3>全部预约申请</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>预约编号</th><th>读者</th><th>书名</th><th>ISBN</th><th>排队号</th><th>提交时间</th><th>状态</th><th>审核 / 借书期限</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.resv_id }}</td>
+          <td>{{ row.reader_name }}<br><span class="hint">{{ row.reader_no }}</span></td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.queue_no }}</td>
+          <td>{{ row.resv_date }}</td>
+          <td>
+            {% if row.status == '待审核' %}<span class="badge warn">待审核</span>
+            {% elif row.status == '已通过' %}<span class="badge ok">已通过</span>
+            {% elif row.status == '已完成' %}<span class="badge ok">已完成</span>
+            {% elif row.status == '已拒绝' %}<span class="badge err">已拒绝</span>
+            {% elif row.status == '已失效' %}<span class="badge err">已失效</span>
+            {% elif row.status == '已失败' %}<span class="badge err">已失败</span>
+            {% elif row.status == '已取消' %}<span class="badge">已取消</span>
+            {% else %}<span class="badge">{{ row.status }}</span>{% endif %}
+          </td>
+          <td>
+            {% if row.status == '待审核' %}
+              3 个月内审核，剩余 {{ row.approve_days_left }} 天（截止 {{ row.approve_deadline }}）
+            {% elif row.status == '已通过' %}
+              读者须在 {{ row.pickup_deadline }} 前到馆借书（剩余 {{ row.pickup_days_left }} 天），逾期自动失效
+            {% elif row.status == '已失效' %}
+              预约已失效过期：通过后 3 天内未到馆借书
+            {% elif row.status == '已失败' %}
+              3 个月内未审核通过，自动失败
+            {% elif row.status == '已拒绝' %}
+              已拒绝该预约
+            {% elif row.status == '已完成' %}
+              读者已到馆借书登记
+            {% elif row.status == '已取消' %}
+              预约取消：读者已主动取消该预约
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if row.status == '待审核' %}
+            <div class="actions">
+              <form method="post" action="{{ url_for('approve_reservation', resv_id=row.resv_id) }}">
+                <button class="btn small" type="submit" onclick="return confirm('确认通过该预约并保留一本在馆副本？')">同意</button>
+              </form>
+              <form method="post" action="{{ url_for('reject_reservation', resv_id=row.resv_id) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认拒绝该预约申请？')">拒绝</button>
+              </form>
+            </div>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="empty">还没有预约申请。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="hint">点击“同意”时会为读者保留一本在馆副本，并从当前时间起算 3 天借书期限；若当前没有在馆副本，需等副本归还后再通过。超过 3 个月未审核的申请自动显示失败，通过后超过 3 天未借的预约自动显示失效。</div>
+</section>
+{% endif %}
+{% endblock %}

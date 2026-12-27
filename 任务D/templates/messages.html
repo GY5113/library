@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}站内消息 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>站内消息</h2>
+    <p>
+      {% if is_reader %}
+      接收馆员发送的通知，也可以选择馆员或系统管理员发送消息；收件与发件历史都会保留。
+      {% elif is_admin %}
+      可以向任意馆员、读者或同事发送消息；也可以全选馆员、全选读者或全体馆员和读者发布公告；接收馆员和读者发来的消息。
+      {% else %}
+      可以给同事、系统管理员或任意读者发送消息，也可以全选读者发布通知；接收同事、系统管理员和读者发来的消息。
+      {% endif %}
+    </p>
+  </div>
+  <div class="stat" style="text-align:right">
+    <div class="num" style="font-size:24px">{{ unread }}</div>
+    <div class="label">未读消息</div>
+  </div>
+</div>
+
+<div class="grid two">
+  <section class="card">
+    <h3>写消息</h3>
+    <form class="stack" method="post" action="{{ url_for('send_message') }}">
+      <div>
+        <label for="recipient">收件人</label>
+        <select id="recipient" name="recipient" required>
+          {% if is_reader %}
+          <option value="">请选择馆员或系统管理员</option>
+          {% for c in staff_contacts %}
+          <option value="{{ c.user_id }}">{{ c.display_name }}（{{ c.role }}）</option>
+          {% endfor %}
+          {% else %}
+          {% if is_admin %}
+          <optgroup label="群发公告（全选）">
+            <option value="group:all">全体馆员和读者（全选）</option>
+            <option value="group:librarians">全部馆员（全选）</option>
+            <option value="group:readers">全部读者（全选）</option>
+          </optgroup>
+          {% else %}
+          <optgroup label="群发通知（全选）">
+            <option value="group:readers">全部读者（全选）</option>
+          </optgroup>
+          {% endif %}
+          {% if staff_contacts %}
+          <optgroup label="{% if is_admin %}馆员 / 同事{% else %}同事 / 系统管理员{% endif %}">
+            {% for c in staff_contacts %}
+            <option value="{{ c.user_id }}">{{ c.display_name }}（{{ c.role }}）</option>
+            {% endfor %}
+          </optgroup>
+          {% endif %}
+          {% if reader_contacts %}
+          <optgroup label="读者">
+            {% for c in reader_contacts %}
+            <option value="{{ c.user_id }}">{{ c.display_name }}{% if c.reader_no %}（{{ c.reader_no }}）{% endif %}</option>
+            {% endfor %}
+          </optgroup>
+          {% endif %}
+          {% endif %}
+        </select>
+        <div class="hint">
+          {% if is_reader %}
+          选择一位馆员或系统管理员发送消息。
+          {% elif is_admin %}
+          “全部馆员”发给所有馆员账号，“全部读者”发给所有正常读者账号，“全体馆员和读者”用于发布开馆、维修等公告。
+          {% else %}
+          可以选择同事、系统管理员或任意读者单独发送；选择“全部读者（全选）”会一次发送给所有正常读者账号。
+          {% endif %}
+        </div>
+      </div>
+      <div>
+        <label for="subject">主题</label>
+        <input id="subject" name="subject" maxlength="100" required placeholder="例如：预约审核结果通知">
+      </div>
+      <div>
+        <label for="content">正文</label>
+        <textarea id="content" name="content" maxlength="2000" required placeholder="请输入消息内容"></textarea>
+      </div>
+      <div><button type="submit">发送消息</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h3>收件箱（{{ inbox|length }}）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>状态</th><th>发件人</th><th>主题</th><th>时间</th><th></th></tr></thead>
+        <tbody>
+          {% for m in inbox %}
+          <tr>
+            <td>{% if m.read_at %}<span class="badge">已读</span>{% else %}<span class="badge warn">未读</span>{% endif %}</td>
+            <td>{{ m.sender_name }}（{{ m.sender_role }}）</td>
+            <td>{{ m.subject }}</td>
+            <td>{{ m.sent_at }}</td>
+            <td><a class="btn ghost small" href="{{ url_for('message_detail', message_id=m.message_id) }}">查看</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty">收件箱是空的。</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="card">
+  <h3>发件箱（{{ outbox|length }}）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>主题</th><th>收件人</th><th>已读 / 收件人</th><th>发送时间</th><th></th></tr></thead>
+      <tbody>
+        {% for m in outbox %}
+        <tr>
+          <td>{{ m.subject }}</td>
+          <td>{{ m.recipient_names or '—' }}</td>
+          <td>{{ m.read_count }} / {{ m.recipient_count }}</td>
+          <td>{{ m.sent_at }}</td>
+          <td><a class="btn ghost small" href="{{ url_for('message_detail', message_id=m.message_id) }}">查看</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty">还没有发送过消息。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

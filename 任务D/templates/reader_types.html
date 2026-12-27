@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}读者类型与额度 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>读者类型与额度</h2>
+    <p>额度规则放在表里，改规则不用改代码。</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('readers') }}">返回读者列表</a>
+</div>
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>编号</th><th>类型名称</th><th>可借册数</th><th>借期</th><th>最大续借次数</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.type_id }}</td>
+          <td>{{ row.type_name }}</td>
+          <td>{{ row.max_books }} 册</td>
+          <td>{{ row.loan_days }} 天</td>
+          <td>{{ row.max_renew }} 次</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="hint">数据与任务 B 的 sample_data.sql 一致：本科生 5 册 / 30 天，研究生 10 册 / 45 天，教师 15 册 / 60 天，访问学者 2 册 / 15 天。</div>
+</section>
+{% endblock %}

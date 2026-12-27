@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}图书分类 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>图书分类</h2>
+    <p>分类号沿用中图法格式，作为 book.category_id 的外键。</p>
+  </div>
+</div>
+
+<section class="card">
+  <h3>新增分类</h3>
+  <form class="inline" method="post" action="{{ url_for('categories') }}">
+    <div class="form-field"><label>分类号</label><input name="category_id" placeholder="TP311" required></div>
+    <div class="form-field"><label>分类名称</label><input name="category_name" placeholder="计算机技术" required></div>
+    <button type="submit">添加</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>分类号</th><th>分类名称</th><th>书目数量</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.category_id }}</td>
+          <td>{{ row.category_name }}</td>
+          <td>{{ row.book_count }}</td>
+          <td>
+            <div class="actions">
+              <form class="inline" method="post" action="{{ url_for('category_edit', category_id=row.category_id) }}">
+                <input name="category_name" value="{{ row.category_name }}">
+                <button class="btn small" type="submit">保存</button>
+              </form>
+              <form method="post" action="{{ url_for('category_delete', category_id=row.category_id) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认删除该分类？')">删除</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty">还没有分类数据。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

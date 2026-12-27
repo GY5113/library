@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}读者管理 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>读者管理</h2>
+    <p>注册、信息维护、注销校验；列表同时显示读者类型与可借额度。</p>
+  </div>
+  <a class="btn" href="{{ url_for('reader_new') }}">新增读者</a>
+  <a class="btn ghost" href="{{ url_for('reader_types') }}">读者类型与额度</a>
+</div>
+
+<section class="card">
+  <form class="inline" method="get" action="{{ url_for('readers') }}">
+    {% if tab_sid %}<input type="hidden" name="sid" value="{{ tab_sid }}">{% endif %}
+    <div class="form-field">
+      <label for="q">关键字</label>
+      <input id="q" name="q" value="{{ q }}" placeholder="学号或姓名">
+    </div>
+    <div class="form-field">
+      <label for="status">账户状态</label>
+      <select id="status" name="status">
+        <option value="">全部</option>
+        <option value="正常" {% if status == '正常' %}selected{% endif %}>正常</option>
+        <option value="停借" {% if status == '停借' %}selected{% endif %}>停借</option>
+        <option value="注销" {% if status == '注销' %}selected{% endif %}>注销</option>
+      </select>
+    </div>
+    <button type="submit">查询</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>学号</th><th>姓名</th><th>类型</th><th>可借额度</th><th>在借</th><th>状态</th><th>电话</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.reader_no }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.type_name }}</td>
+          <td>{{ row.max_books }} 册 / {{ row.loan_days }} 天</td>
+          <td>{{ row.borrowed_count }}</td>
+          <td>
+            {% if row.status == '正常' %}<span class="badge ok">{{ row.status }}</span>
+            {% elif row.status == '停借' %}<span class="badge err">{{ row.status }}</span>
+            {% else %}<span class="badge">{{ row.status }}</span>{% endif %}
+          </td>
+          <td>{{ row.phone or '—' }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn ghost small" href="{{ url_for('reader_edit', reader_id=row.reader_id) }}">编辑</a>
+              <form method="post" action="{{ url_for('reader_delete', reader_id=row.reader_id) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认删除该读者？')">删除</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty">没有符合条件的读者。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

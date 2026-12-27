@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}图书管理 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>图书管理</h2>
+    <p>按 ISBN、书名、作者、分类组合检索，查看每种书的馆藏副本数量。</p>
+  </div>
+  {% if current_user.role != '读者' %}<a class="btn" href="{{ url_for('book_new') }}">新增书目</a>{% endif %}
+</div>
+
+<section class="card">
+  <form class="inline" method="get" action="{{ url_for('books') }}">
+    {% if tab_sid %}<input type="hidden" name="sid" value="{{ tab_sid }}">{% endif %}
+    <div class="form-field"><label>关键字</label><input name="q" value="{{ args.get('q','') }}" placeholder="ISBN / 书名 / 作者"></div>
+    <div class="form-field"><label>ISBN</label><input name="isbn" value="{{ args.get('isbn','') }}"></div>
+    <div class="form-field"><label>书名</label><input name="title" value="{{ args.get('title','') }}"></div>
+    <div class="form-field"><label>作者</label><input name="author" value="{{ args.get('author','') }}"></div>
+    <div class="form-field">
+      <label>分类</label>
+      <select name="category_id">
+        <option value="">全部</option>
+        {% for c in categories %}
+        <option value="{{ c.category_id }}" {% if args.get('category_id') == c.category_id %}selected{% endif %}>{{ c.category_id }} {{ c.category_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit">检索</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ISBN</th><th>书名</th><th>作者</th><th>出版社</th><th>分类</th><th>副本 / 在馆</th>{% if current_user.role != '读者' %}<th>操作</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.author or '—' }}</td>
+          <td>{{ row.publisher or '—' }}</td>
+          <td>{{ row.category_name or row.category_id }}</td>
+          <td>{{ row.copy_count }} / {{ row.available_count }}</td>
+          {% if current_user.role != '读者' %}
+          <td>
+            <div class="actions">
+              <a class="btn ghost small" href="{{ url_for('copies', isbn=row.isbn) }}">副本</a>
+              <a class="btn ghost small" href="{{ url_for('book_edit', isbn=row.isbn) }}">编辑</a>
+              <form method="post" action="{{ url_for('book_delete', isbn=row.isbn) }}">
+                <button class="btn danger small" type="submit" onclick="return confirm('确认删除该书目？')">删除</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="{% if current_user.role != '读者' %}7{% else %}6{% endif %}" class="empty">没有符合条件的书目。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

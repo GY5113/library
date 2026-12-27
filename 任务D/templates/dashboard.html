@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}总览 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>系统总览</h2>
+    <p>基础数据由 D 端维护，借还业务走 C 的存储过程，统计数据读 C 的视图。</p>
+  </div>
+  {% if current_user.role != '读者' %}<a class="btn ghost" href="{{ url_for('stats') }}">查看全部统计</a>{% endif %}
+</div>
+
+{% if current_user.role != '读者' %}
+<div class="grid stats">
+  <div class="stat"><div class="num">{{ counts.reader_count }}</div><div class="label">在册读者</div></div>
+  <div class="stat"><div class="num">{{ counts.book_count }}</div><div class="label">书目数量</div></div>
+  <div class="stat"><div class="num">{{ counts.copy_count }}</div><div class="label">馆藏副本</div></div>
+  <div class="stat"><div class="num">{{ counts.active_borrows }}</div><div class="label">当前在借</div></div>
+  <div class="stat warn"><div class="num">{{ counts.overdue_count }}</div><div class="label">逾期未还</div></div>
+  <div class="stat warn"><div class="num">{{ counts.debt_readers }}</div><div class="label">欠费读者（人）</div><div class="hint">罚款页按人看金额</div></div>
+</div>
+{% else %}
+<section class="card">
+  <h3>{{ current_user.display_name }}，你好</h3>
+  <p>你可以检索图书、查看自己的借阅记录，也可以提交续借申请和预约。续借申请由馆员审核，同意后系统自动续借；借书、还书由馆员在借还台办理。</p>
+  <div class="grid stats" style="margin-top:14px">
+    <div class="stat warn">
+      <div class="num">{{ my_owed.total_due if my_owed else '0.00' }}</div>
+      <div class="label">我的欠费合计（元）</div>
+      <div class="hint">未缴罚款 + 当前逾期累计</div>
+    </div>
+    <div class="stat">
+      <div class="num">{{ my_owed.generated_amount if my_owed else '0.00' }}</div>
+      <div class="label">历史未缴（元）</div>
+    </div>
+    <div class="stat warn">
+      <div class="num">{{ my_owed.overdue_amount if my_owed else '0.00' }}</div>
+      <div class="label">当前逾期累计（元）</div>
+      <div class="hint">0.10 元/天</div>
+    </div>
+  </div>
+  {% if my_overdue %}
+  <div class="table-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>书名</th><th>条码</th><th>应还日期</th><th>逾期天数</th><th>累计金额</th></tr></thead>
+      <tbody>
+        {% for row in my_overdue %}
+        <tr>
+          <td>{{ row.title }}</td><td>{{ row.barcode }}</td><td>{{ row.due_date }}</td>
+          <td><span class="badge warn">{{ row.overdue_days }} 天</span></td><td>{{ row.fine_amount }} 元</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="hint" style="margin-top:12px">当前没有逾期未还的图书。</div>{% endif %}
+  <div style="margin-top:14px"><a class="btn ghost" href="{{ url_for('history') }}">查看我的借阅</a></div>
+</section>
+{% endif %}
+
+<div class="grid two" style="margin-top:20px">
+  {% if current_user.role != '读者' %}
+  <section class="card">
+    <h3>借书 / 还书</h3>
+    <form class="stack" method="post" action="{{ url_for('do_borrow') }}">
+      <div>
+        <label for="borrow_reader">读者学号</label>
+        <input id="borrow_reader" name="reader_no" placeholder="例如：2026010101" required>
+      </div>
+      <div>
+        <label for="borrow_barcode">副本条码</label>
+        <input id="borrow_barcode" name="barcode" placeholder="例如：BK000001" required>
+      </div>
+      <button type="submit">办理借书</button>
+    </form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <form class="inline" method="post" action="{{ url_for('do_return') }}">
+      <div class="form-field">
+        <label for="return_barcode">归还条码</label>
+        <input id="return_barcode" name="barcode" placeholder="BK000001" required>
+      </div>
+      <button type="submit">办理还书</button>
+    </form>
+    <div class="hint">示例：张伟 2026010101 / BK000001；王强 2025120301 为停借边界数据。</div>
+  </section>
+  {% endif %}
+
+  <section class="card">
+    <h3>续借 / 预约</h3>
+    {% if current_user.role == '读者' %}
+    <div class="hint" style="margin-bottom:10px">
+      续借规则：读者不能自行续借，请在“我的借阅”中对仍处于借出状态的图书提交续借申请；馆员审核并点击“同意”后，系统才会自动续借（应还日期顺延 30 天）。申请未成功前续借机会保留，成功续借后同一本书不可再次申请。
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <a class="btn ghost small" href="{{ url_for('history') }}">去我的借阅申请续借</a>
+      <a class="btn ghost small" href="{{ url_for('renewals') }}">查看我的续借申请</a>
+    </div>
+    {% else %}
+    <div class="hint" style="margin-bottom:10px">
+      续借规则：读者只能提交续借申请；只有馆员能看到申请，审核并点击“同意”后系统自动续借。申请未成功前续借机会保留，成功续借后同一本书不可再次申请。当前待审核 <strong>{{ pending_renewals }}</strong> 条。
+    </div>
+    <div style="margin-bottom:10px"><a class="btn small" href="{{ url_for('renewals') }}">去续借审核</a></div>
+    {% endif %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+    <div class="hint" style="margin-bottom:10px">预约规则：提交申请后 <strong>3 个月内</strong>未审核通过将自动显示失败；审核通过后须在 <strong>3 天内</strong>到馆借书登记，逾期自动显示失效。</div>
+    <form class="stack" method="post" action="{{ url_for('do_reserve') }}">
+      {% if current_user.role == '读者' %}
+      <input type="hidden" name="reader_no" value="{{ current_user.reader_no }}">
+      <div class="hint">预约人：{{ current_user.display_name }}（{{ current_user.reader_no }}）</div>
+      {% else %}
+      <div>
+        <label for="reserve_reader">读者学号</label>
+        <input id="reserve_reader" name="reader_no" placeholder="例如：2026010102" required>
+      </div>
+      {% endif %}
+      <div>
+        <label for="reserve_isbn">ISBN</label>
+        <input id="reserve_isbn" name="isbn" placeholder="例如：9787302303286" required>
+      </div>
+      <button type="submit">提交预约</button>
+    </form>
+    <div class="hint">预约示例 ISBN 9787302303286 的全部副本已借出，适合演示预约、馆员审核和 3 天借书期限。</div>
+    <div style="margin-top:10px"><a class="btn ghost small" href="{{ url_for('reservations') }}">{% if current_user.role == '读者' %}查看我的预约{% else %}去预约审核{% endif %}</a></div>
+  </section>
+</div>
+
+{% if current_user.role != '读者' %}
+<div class="grid two">
+  <section class="card">
+    <h3>逾期借阅（前 5 条）</h3>
+    {% if overdue %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>读者</th><th>书名</th><th>应还日期</th><th>逾期天数</th></tr></thead>
+        <tbody>
+          {% for row in overdue %}
+          <tr>
+            <td>{{ row.reader_name }}<br><span class="hint">{{ row.reader_no }}</span></td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.due_date }}</td>
+            <td><span class="badge warn">{{ row.overdue_days }} 天</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty">当前没有逾期记录。</div>{% endif %}
+  </section>
+
+  <section class="card">
+    <h3>借阅排行（前 5 名）</h3>
+    {% if rank %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>排名</th><th>书名</th><th>分类</th><th>借阅量</th></tr></thead>
+        <tbody>
+          {% for row in rank %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.category_name }}</td>
+            <td>{{ row.borrow_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty">还没有借阅数据。</div>{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

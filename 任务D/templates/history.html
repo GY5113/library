@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}借阅记录 · 校园图书借阅管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{% if is_reader %}我的借阅{% else %}借阅记录{% endif %}</h2>
+    <p>{% if is_reader %}这里只显示本人的借阅记录。{% else %}按学号或状态查看完整借还历史，数据来自 borrow_record，罚款金额来自 fine。{% endif %}</p>
+  </div>
+  {% if is_reader %}
+  <div class="stat warn" style="text-align:right">
+    <div class="num" style="font-size:24px">{{ my_owed.total_due if my_owed else '0.00' }} 元</div>
+    <div class="label">我的欠费合计（未缴罚款 + 当前逾期累计）</div>
+  </div>
+  {% else %}<a class="btn ghost" href="{{ url_for('stats') }}">去看统计</a>{% endif %}
+</div>
+
+<section class="card">
+  <form class="inline" method="get" action="{{ url_for('history') }}">
+    {% if tab_sid %}<input type="hidden" name="sid" value="{{ tab_sid }}">{% endif %}
+    {% if not is_reader %}
+    <div class="form-field">
+      <label for="reader_no">读者学号</label>
+      <input id="reader_no" name="reader_no" value="{{ reader_no }}" placeholder="例如：2026010101">
+    </div>
+    {% endif %}
+    <div class="form-field">
+      <label for="status">借阅状态</label>
+      <select id="status" name="status">
+        <option value="">全部</option>
+        <option value="借出" {% if status == '借出' %}selected{% endif %}>借出</option>
+        <option value="已还" {% if status == '已还' %}selected{% endif %}>已还</option>
+      </select>
+    </div>
+    <button type="submit">查询</button>
+  </form>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>借阅编号</th><th>读者</th><th>ISBN</th><th>书名</th><th>条码</th>
+          <th>借出日期</th><th>应还日期</th><th>归还日期</th>
+          <th>续借</th><th>续借申请</th><th>状态</th><th>罚款</th><th>经办</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.borrow_id }}</td>
+          <td>{{ row.reader_name }}<br><span class="hint">{{ row.reader_no }}</span></td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.barcode }}</td>
+          <td>{{ row.borrow_date }}</td>
+          <td>{{ row.due_date }}</td>
+          <td>{{ row.return_date or '—' }}</td>
+          <td>{{ row.renew_count }}</td>
+          <td>
+            {% if row.borrow_id in renew_map %}
+              {% set req = renew_map[row.borrow_id] %}
+              {% if req.status == '待审核' %}<span class="badge warn">待审核</span>
+              {% elif req.status == '处理中' %}<span class="badge warn">处理中</span>
+              {% elif req.status == '已同意' %}<span class="badge ok">已同意</span>
+              {% elif req.status == '已拒绝' %}<span class="badge err">已拒绝</span>
+              {% else %}<span class="badge">{{ req.status }}</span>{% endif %}
+              {% if req.review_note and req.status == '已拒绝' %}<br><span class="hint">{{ req.review_note }}</span>{% endif %}
+              {% if req.status == '已拒绝' and row.status == '借出' and is_reader %}
+              <form method="post" action="{{ url_for('do_apply_renewal') }}" class="inline" style="margin-top:4px">
+                <input type="hidden" name="borrow_id" value="{{ row.borrow_id }}">
+                <button class="btn small" type="submit" onclick="return confirm('本次续借未成功，续借机会仍保留，确认重新提交申请？')">重新申请续借</button>
+              </form>
+              {% endif %}
+            {% elif row.status == '借出' and is_reader %}
+              <form method="post" action="{{ url_for('do_apply_renewal') }}" class="inline">
+                <input type="hidden" name="borrow_id" value="{{ row.borrow_id }}">
+                <button class="btn small" type="submit" onclick="return confirm('确认向馆员提交这本书的续借申请？申请未成功前机会保留，成功续借后不可再次申请。')">申请续借</button>
+              </form>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if row.status == '借出' %}<span class="badge err">{{ row.status }}</span>
+            {% else %}<span class="badge ok">{{ row.status }}</span>{% endif %}
+          </td>
+          <td>{{ row.fine_amount }} 元</td>
+          <td>{{ row.librarian_id }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="13" class="empty">没有符合条件的借阅记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="hint">JSON 接口：/api/borrow-records（馆员可按 reader_no、status 查询；读者始终只返回本人记录）</div>
+</section>
+{% endblock %}

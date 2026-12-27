@@ -1,0 +1,76 @@
+@startuml
+skinparam packageStyle rectangle
+left to right direction
+actor 读者 as R
+actor 馆员 as L
+actor 系统管理员 as A
+A --|> L
+
+package "系统认证与交互" {
+  usecase "UC01 登录与身份鉴别" as UC01
+  usecase "UC06 站内消息收发" as UC06
+}
+
+package "读者自助服务" {
+  usecase "UC02 检索图书与查看馆藏" as UC02
+  usecase "UC03 查看借阅历史与欠费" as UC03
+  usecase "UC04 提交续借申请" as UC04
+  usecase "UC05 预约图书（提交/取消）" as UC05
+}
+
+package "馆员业务办理" {
+  usecase "UC07 办理借书" as UC07
+  usecase "UC08 办理还书" as UC08
+  usecase "UC09 审核续借申请" as UC09
+  usecase "UC10 审核预约申请" as UC10
+  usecase "UC11 登记罚款缴纳" as UC11
+  usecase "UC12 读者信息管理" as UC12
+  usecase "UC13 书目与副本管理" as UC13
+  usecase "UC14 统计查询" as UC14
+  usecase "UC15 催还与发送站内通知" as UC15
+}
+
+package "系统运维" {
+  usecase "UC16 CSV 批量加载与错误审计" as UC16
+  usecase "UC17 数据备份与恢复" as UC17
+}
+
+package "公共规则与条件分支" {
+  usecase "UC19 校验借阅资格" as UC19
+  usecase "UC20 逾期判定与罚款计算" as UC20
+  usecase "UC21 预约流转与副本保留" as UC21
+  usecase "UC22 自动维护读者账户状态" as UC22
+}
+
+R -- UC01
+R -- UC02
+R -- UC03
+R -- UC04
+R -- UC05
+R -- UC06
+L -- UC01
+L -- UC02
+L -- UC03
+L -- UC06
+L -- UC07
+L -- UC08
+L -- UC09
+L -- UC10
+L -- UC11
+L -- UC12
+L -- UC13
+L -- UC14
+L -- UC15
+A -- UC16
+A -- UC17
+UC07 ..> UC19 : <<include>>
+UC09 ..> UC19 : <<include>>
+UC05 ..> UC19 : <<include>>
+UC20 ..> UC08 : <<extend>> [仅当逾期]
+UC21 ..> UC08 : <<extend>> [有有效预约]
+UC22 ..> UC11 : <<extend>> [未缴<10元且无逾期]
+UC15 ..> UC14 : <<extend>> [对逾期记录催还]
+note right of R
+读者类型（本科生/研究生/教师/访问学者）决定额度与借期
+end note
+@enduml
